@@ -6,13 +6,13 @@
 /*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/06/20 12:38:42 by emunoz            #+#    #+#             */
-/*   Updated: 2024/06/20 12:40:20 by emunoz           ###   ########.fr       */
+/*   Updated: 2024/06/20 14:00:08 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
-int	ft_finish(t_philo *philos, int finished_eating)
+static int	ft_finish(t_philo *philos, int finished_eating)
 {
 	if (finished_eating == philos[0].nbr_philos)
 	{
@@ -23,7 +23,7 @@ int	ft_finish(t_philo *philos, int finished_eating)
 	return (0);
 }
 
-int	ft_dead(t_philo *philos)
+static int	ft_dead(t_philo *philos)
 {
 	int	i;
 	int	finished_eating;

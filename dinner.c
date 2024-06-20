@@ -6,13 +6,13 @@
 /*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/06/20 12:38:25 by emunoz            #+#    #+#             */
-/*   Updated: 2024/06/20 12:38:27 by emunoz           ###   ########.fr       */
+/*   Updated: 2024/06/20 14:02:15 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
 
-void	ft_eat(t_philo *philo)
+static void	ft_eat(t_philo *philo)
 {
 	pthread_mutex_lock(philo->left_fork);
 	ft_print_status(philo, "has taken a fork");
@@ -30,7 +30,7 @@ void	ft_eat(t_philo *philo)
 	pthread_mutex_unlock(philo->left_fork);
 }
 
-void	ft_sleep_think(t_philo *philo)
+static void	ft_sleep_think(t_philo *philo)
 {
 	ft_print_status(philo, "is sleeping");
 	ft_usleep(philo->time2sleep);
@@ -40,7 +40,7 @@ void	ft_sleep_think(t_philo *philo)
 void	ft_print_status(t_philo *philo, char *str)
 {
 	pthread_mutex_lock(philo->print_mutex);
-	if (is_alive(philo))
+	if (ft_is_alive(philo))
 	{
 		printf("%lu ", ft_timer() - philo->time2start);
 		printf("%d %s\n", philo->id, str);
@@ -48,7 +48,7 @@ void	ft_print_status(t_philo *philo, char *str)
 	pthread_mutex_unlock(philo->print_mutex);
 }
 
-int	is_alive(t_philo *philo)
+int	ft_is_alive(t_philo *philo)
 {
 	pthread_mutex_lock(philo->dead_mutex);
 	if (!*philo->is_alive)
@@ -64,7 +64,7 @@ void	*ft_dinner(void *arg)
 	philo = (t_philo *)arg;
 	if (philo->id % 2 == 0)
 		ft_usleep(1);
-	while (is_alive(philo))
+	while (ft_is_alive(philo))
 	{
 		if (philo->nbr_philos == 1)
 		{

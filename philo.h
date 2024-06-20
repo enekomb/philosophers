@@ -6,7 +6,7 @@
 /*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/06/20 12:38:52 by emunoz            #+#    #+#             */
-/*   Updated: 2024/06/20 12:40:11 by emunoz           ###   ########.fr       */
+/*   Updated: 2024/06/20 14:02:39 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,10 +66,8 @@ int		ft_init_philos(t_philo *philos, t_philo *aux, t_args *arg);
 int		ft_init_threads(t_args *args, pthread_mutex_t *forks);
 
 //DINNER
-int		is_alive(t_philo *philo);
-void	ft_eat(t_philo *philo);
-void	ft_sleep_think(t_philo *philo);
 void	*ft_dinner(void *arg);
+int		ft_is_alive(t_philo *philo);
 
 //MONITOR
 void	*ft_monitor(void *arg);
