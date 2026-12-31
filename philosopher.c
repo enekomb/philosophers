@@ -52,18 +52,49 @@ static void	eat(t_philosopher *philosopher)
 	pthread_mutex_unlock(philosopher->first_fork);
 }
 
-/* If they are an odd number, somebody always has to wait two turns. Whoever
-** has just eaten thinks a little longer, so as not to jump the queue. */
+/*
+** If they are an odd number, one is always left out. The time between two
+** meals of the same philosopher that lets everybody eat is a bit more than two
+** turns: whoever has just eaten waits for that, so as not to jump the queue.
+*/
+static long	measure_round(const t_settings *settings)
+{
+	const int	eating_at_once = settings->philosophers / 2;
+
+	if (settings->philosophers % 2 == 0 || eating_at_once == 0)
+		return (0);
+	return ((long)settings->time_to_eat * settings->philosophers
+		/ eating_at_once);
+}
+
 static void	think(t_philosopher *philosopher)
 {
-	t_settings	*settings;
-	long		courtesy;
+	const t_settings	*settings = &philosopher->table->settings;
+	const long			courtesy = measure_round(settings)
+		- settings->time_to_eat - settings->time_to_sleep;
 
-	settings = &philosopher->table->settings;
 	announce(philosopher, "is thinking");
-	courtesy = 2L * settings->time_to_eat - settings->time_to_sleep;
-	if (settings->philosophers % 2 == 1 && courtesy > 0)
+	if (courtesy > 0)
 		wait_for(philosopher->table, courtesy);
+}
+
+/* Nobody starts until the last one has sat down, and not all at once. */
+static void	wait_for_turn(t_philosopher *philosopher)
+{
+	t_table		*table;
+	int			philosophers;
+	long		round;
+
+	table = philosopher->table;
+	philosophers = table->settings.philosophers;
+	round = measure_round(&table->settings);
+	pthread_mutex_lock(&table->state);
+	pthread_mutex_unlock(&table->state);
+	if (round > 0)
+		wait_for(table, (long)(philosopher->number - 1) * (philosophers / 2)
+			% philosophers * round / philosophers);
+	else if (philosopher->number % 2 == 0)
+		wait_for(table, table->settings.time_to_eat / 2);
 }
 
 void	*live(void *argument)
@@ -73,10 +104,7 @@ void	*live(void *argument)
 
 	philosopher = argument;
 	table = philosopher->table;
-	pthread_mutex_lock(&table->state);
-	pthread_mutex_unlock(&table->state);
-	if (philosopher->number % 2 == 0)
-		wait_for(table, table->settings.time_to_eat / 2);
+	wait_for_turn(philosopher);
 	while (!is_dinner_over(table))
 	{
 		eat(philosopher);
