@@ -41,7 +41,7 @@ how many meals until the end. Without the last one they go on until somebody die
 | `./philo 1 800 200 200` | It dies with one fork in its hand |
 
 `make test` runs 12 dinners, with up to 200 philosophers, and follows what they say to check that two neighbours never eat at the same
-time. It needs Python 3 and takes about 20 seconds.
+time. It needs Python 3 and takes about 10 seconds.
 
 | System | What you need |
 |---|---|
