@@ -3,63 +3,67 @@
 /*                                                        :::      ::::::::   */
 /*   monitor.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
+/*   By: emunoz <emunoz@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2024/06/20 12:38:42 by emunoz            #+#    #+#             */
-/*   Updated: 2024/06/20 14:00:08 by emunoz           ###   ########.fr       */
+/*   Created: 2024/06/20 12:38:00 by emunoz            #+#    #+#             */
+/*   Updated: 2026/12/31 18:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "philo.h"
+#include "philosophers.h"
+#include <stdio.h>
+#include <unistd.h>
 
-static int	ft_finish(t_philo *philos, int finished_eating)
+#define PAUSE_MICROSECONDS 1000
+
+int	is_dinner_over(t_table *table)
 {
-	if (finished_eating == philos[0].nbr_philos)
-	{
-		pthread_mutex_lock(philos[0].dead_mutex);
-		*philos->is_alive = 0;
-		return (pthread_mutex_unlock(philos[0].dead_mutex), 1);
-	}
-	return (0);
+	int	is_over;
+
+	pthread_mutex_lock(&table->state);
+	is_over = table->is_dinner_over;
+	pthread_mutex_unlock(&table->state);
+	return (is_over);
 }
 
-static int	ft_dead(t_philo *philos)
+/* The state has to be held to look at this. */
+static int	has_starved(t_table *table, t_philosopher *philosopher, long now)
 {
-	int	i;
-	int	finished_eating;
-
-	i = 0;
-	finished_eating = 0;
-	while (i < philos[0].nbr_philos)
-	{
-		if (philos[0].nbr_meals != -1)
-		{
-			pthread_mutex_lock(philos[i].meal_mutex);
-			if (philos[i].meal_counter >= philos[0].nbr_meals)
-				finished_eating++;
-			pthread_mutex_unlock(philos[i].meal_mutex);
-		}
-		if (ft_timer() - philos[i].last_meal >= philos->time2die)
-		{
-			ft_print_status(&philos[i], "died");
-			pthread_mutex_lock(philos[0].dead_mutex);
-			*philos->is_alive = 0;
-			return (pthread_mutex_unlock(philos[0].dead_mutex), 1);
-		}
-		i++;
-	}
-	return (ft_finish(philos, finished_eating));
+	return (now - philosopher->last_meal >= table->settings.time_to_die);
 }
 
-void	*ft_monitor(void *arg)
+static void	check_everybody(t_table *table)
 {
-	t_philo	*philos;
+	t_philosopher	*philosopher;
+	long			now;
+	int				seat;
+	int				satisfied;
 
-	philos = (t_philo *)arg;
-	while (1)
+	now = read_clock() - table->start;
+	seat = 0;
+	satisfied = 0;
+	while (seat < table->settings.philosophers && !table->is_dinner_over)
 	{
-		if (ft_dead(philos) == 1)
-			break ;
+		philosopher = &table->philosophers[seat++];
+		if (has_starved(table, philosopher, now))
+		{
+			printf("%ld %d died\n", now, philosopher->number);
+			table->is_dinner_over = 1;
+		}
+		satisfied += table->settings.meals != NO_LIMIT
+			&& philosopher->meals >= table->settings.meals;
 	}
-	return (NULL);
+	if (satisfied == table->settings.philosophers)
+		table->is_dinner_over = 1;
+}
+
+void	watch(t_table *table)
+{
+	while (!is_dinner_over(table))
+	{
+		pthread_mutex_lock(&table->state);
+		check_everybody(table);
+		pthread_mutex_unlock(&table->state);
+		usleep(PAUSE_MICROSECONDS);
+	}
 }

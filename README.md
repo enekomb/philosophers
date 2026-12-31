@@ -1,80 +1,69 @@
-# Philosophers — Dining Philosophers Problem in C
+# philosophers
 
-> 42 Urduliz — Common Core project
+**Everybody wants to eat and there are not enough forks.**
 
-A simulation of the classic **Dining Philosophers** problem using POSIX threads and mutexes. Each philosopher alternates between eating, thinking, and sleeping — without ever starving or deadlocking.
+42 Urduliz · June 2024 · Solo · C, threads and mutexes
 
----
+## The brief
 
-## Features
+Some philosophers sit at a round table. Between each two there is one fork, and it takes two to eat. They eat, sleep and think, and if
+one spends too long without eating, they die. They cannot speak to each other.
 
-- Multithreaded simulation with one thread per philosopher
-- Mutex-based fork synchronization to prevent data races
-- Death monitoring thread with precise timestamp tracking
-- Configurable number of philosophers, timings, and meal count
+Each philosopher is a thread and each fork a mutex. It is the classic problem of programs that do several things at once and share
+what they use.
 
-## Build & Run
+## My solution
+
+1. **Nobody blocks the table.** If everybody took the fork on their left first, all would have one and wait for ever for the other. The
+   even ones start with the right one, and that circle cannot close.
+2. **Nobody jumps the queue.** With an odd number, somebody always has to wait two turns. Whoever has just eaten thinks a little
+   longer and leaves room.
+3. **Somebody watches.** The main thread looks at the clock every millisecond. A death is told less than 10 ms later, and after it
+   nobody says anything else.
+4. **Nothing shared is touched without permission.** ThreadSanitizer, which looks for exactly that, finds nothing.
+
+## Try it
 
 ```bash
+git clone https://github.com/enekomb/philosophers.git
+cd philosophers
 make
-./philo <num_philosophers> <time_to_die> <time_to_eat> <time_to_sleep> [meals]
-```
-
-```bash
-./philo 5 800 200 200
 ./philo 5 800 200 200 7
 ```
 
-## Arguments
+The numbers are: philosophers, milliseconds without eating until they die, how long they eat, how long they sleep and, if you like,
+how many meals until the end. Without the last one they go on until somebody dies, or until `Ctrl+C`.
 
-| Argument | Description |
-|----------|-------------|
-| `num_philosophers` | Number of philosophers (and forks) |
-| `time_to_die` | Time (ms) before a philosopher dies without eating |
-| `time_to_eat` | Time (ms) a philosopher spends eating |
-| `time_to_sleep` | Time (ms) a philosopher spends sleeping |
-| `[meals]` | Optional: stop when each philosopher has eaten this many times |
-
-## Project Structure
-
-```
-philosophers/
-├── main.c      # Entry point, argument parsing, thread creation
-├── dinner.c    # Philosopher routine (eat/sleep/think loop)
-├── monitor.c   # Death and meal completion monitoring
-├── clean.c     # Resource cleanup
-├── utils.c     # Time and helper utilities
-└── philo.h     # Shared header
-```
-
-## Technical Highlights
-
-| | |
+| Try | What happens |
 |---|---|
-| Concurrency | POSIX threads (pthread) |
-| Synchronization | Mutexes |
-| Monitoring | Dedicated watcher thread |
+| `./philo 5 800 200 200 7` | Everybody eats 7 times |
+| `./philo 4 310 200 100` | One dies: there is no time for two turns |
+| `./philo 1 800 200 200` | It dies with one fork in its hand |
 
-## Skills
+`make test` runs 12 dinners, with up to 200 philosophers, and follows what they say to check that two neighbours never eat at the same
+time. It needs Python 3 and takes about 20 seconds.
 
-`C` `Multithreading` `Mutexes` `Concurrency` `Unix` `POSIX`
+| System | What you need |
+|---|---|
+| Linux | `sudo apt install build-essential git python3` on Debian or Ubuntu |
+| macOS | `xcode-select --install` |
+| Windows | [WSL](https://learn.microsoft.com/windows/wsl/install), and then the same as on Linux |
+
+## The code
+
+```
+main.c           Reads the arguments and serves the dinner
+read_settings.c  Checks the arguments
+table.c          Forks, seats and threads
+philosopher.c    The life of each one: eat, sleep and think
+monitor.c        Watches who dies and whether all have eaten
+clock.c          The time, and waiting without oversleeping
+test/            Follows the dinners and checks the rules
+```
 
 ---
 
-## Academic Integrity
+After handing it in I have gone over it with the help of AI (Claude Code): it used to read the time of the last meal while another thread was changing it. If you are at 42, read it to understand it, but
+write your own: that is what the project is for.
 
-This repository is shared for **educational and portfolio purposes only**.
-
-**For 42 students:**
-- Do not copy this code for your own project submissions
-- Use it as a reference to understand concepts and approaches
-- Write your own original solution — that is the only way to actually learn
-
-*42's core values are learning through practice, peer collaboration, and genuine problem-solving.*
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE) for details.
-Copyright (c) 2026 Eneko Muñoz Bordona
+[MIT](LICENSE) · Eneko Muñoz Bordona
